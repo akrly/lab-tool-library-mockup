@@ -1,0 +1,11 @@
+---
+import { Image } from 'astro:assets';
+import { photo } from '../lib/photos';
+interface Props { folder: string; file: string; alt: string; width: number; [key: string]: unknown }
+const { folder, file, alt, width, ...rest } = Astro.props;
+const src = photo(folder, file);
+const isSvg = /\.svg$/i.test(file);
+---
+{src && (isSvg
+	? <img src={src.src} alt={alt} loading="lazy" {...rest} />
+	: <Image src={src} alt={alt} width={Math.min(width, src.width)} {...rest} />)}

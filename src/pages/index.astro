@@ -1,0 +1,44 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { Aside } from '@astrojs/starlight/components';
+import Photo from '../components/Photo.astro';
+import { getLibrary, newToolUrl } from '../lib/library.mjs';
+import { href } from '../lib/site.mjs';
+const { rooms, tools } = getLibrary();
+const inRoom = (no: string) => tools.filter((t) => t.room === no);
+---
+<StarlightPage frontmatter={{
+	title: 'Workshop tool library',
+	template: 'splash',
+	hero: {
+		tagline: 'Pick a room, or search by name or shelf code.',
+		actions: [
+			{ text: 'Add tool', link: newToolUrl(), variant: 'primary', icon: 'external' },
+			{ text: 'How to edit', link: href('guide/'), variant: 'minimal' },
+		],
+	},
+}} headings={[]}>
+	<Aside type="note" title="Prototype">Rooms, tools, codes and PDFs here are examples.</Aside>
+	<h2>Rooms</h2>
+	<div class="tl-grid tl-rooms not-content">
+		{rooms.map((r) => {
+			const list = inRoom(r.no);
+			const withPhoto = list.filter((t) => t.photos[0]).slice(0, 2);
+			return (
+				<a class="tl-card" href={href(`rooms/${r.no}/`)}>
+					<span class="tl-thumb tl-pair">
+						{withPhoto.map((t) => <Photo folder={t.folder} file={t.photos[0]} alt="" width={320} />)}
+						{withPhoto.length === 0 && <span>No photos yet</span>}
+					</span>
+					<span class="tl-room-text">
+						<span class="tl-code">{r.no}</span>
+						<span class="tl-card-title">{r.title}</span>
+						<span class="tl-muted">{list.length === 1 ? '1 tool' : `${list.length} tools`}</span>
+					</span>
+				</a>
+			);
+		})}
+	</div>
+	<h2>Reading a shelf code</h2>
+	<p><span class="tl-code">03</span> <span class="tl-code">B</span> <span class="tl-code">07</span> means room 03, shelf unit B, shelf 07. A code with only the room, like <span class="tl-code">03</span>, is a floor-standing machine.</p>
+</StarlightPage>

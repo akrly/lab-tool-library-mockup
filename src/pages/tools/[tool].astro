@@ -1,0 +1,74 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { getEntry, render } from 'astro:content';
+import Photo from '../../components/Photo.astro';
+import { getLibrary, labelFromFile } from '../../lib/library.mjs';
+import { href } from '../../lib/site.mjs';
+
+export function getStaticPaths() {
+	return getLibrary().tools.map((tool) => ({ params: { tool: tool.slug }, props: { tool } }));
+}
+const { tool } = Astro.props;
+const room = getLibrary().rooms.find((r) => r.no === tool.room)!;
+const entry = await getEntry('tools', tool.folder);
+const { Content, headings } = await render(entry!);
+const facts = [['Brand', tool.brand], ['Model', tool.model], ['Category', tool.category]].filter(([, v]) => v);
+const ext = (f: string) => f.split('.').pop()!.toUpperCase();
+---
+<StarlightPage frontmatter={{ title: tool.title, editUrl: tool.editUrl }} headings={headings}>
+	<div class="tl-tool not-content">
+		<section aria-label="Photos" data-pagefind-ignore>
+			{tool.photos.length === 0 && <div class="tl-stage tl-empty">No photo yet</div>}
+			{tool.photos.map((file, i) => (
+				<button type="button" class="tl-stage" data-photo={i} hidden={i > 0} aria-label={`Enlarge photo: ${labelFromFile(file)}`}>
+					<Photo folder={tool.folder} file={file} alt={`${tool.title}: ${labelFromFile(file)}`} width={1400} />
+				</button>
+			))}
+			{tool.photos.length > 1 && (
+				<div class="tl-strip">
+					{tool.photos.map((file, i) => (
+						<button type="button" data-show={i} aria-pressed={i === 0 ? 'true' : 'false'}>
+							<Photo folder={tool.folder} file={file} alt="" width={200} />
+							<span>{labelFromFile(file)}</span>
+						</button>
+					))}
+				</div>
+			)}
+		</section>
+		<section aria-label="Facts">
+			<div class="tl-label">
+				<strong>{tool.location}</strong>{" "}
+				<span>{tool.unit ? `Room ${tool.room}, unit ${tool.unit}, shelf ${tool.shelf}` : `Room ${tool.room}, on the floor`}</span>
+			</div>
+			<dl>
+				<div><dt>Room</dt>{" "}<dd><a href={href(`rooms/${room.no}/`)}>{room.title}</a></dd></div>
+				{facts.map(([k, v]) => <div><dt>{k}</dt>{" "}<dd>{v}</dd></div>)}
+			</dl>
+			<h2>Files and links</h2>
+			<ul>
+				{tool.files.map((f) => <li><a href={href(`files/${tool.slug}/${encodeURIComponent(f)}`)}>{labelFromFile(f)}</a> <span class="tl-muted">{ext(f)}</span></li>)}
+				{tool.links.map((l) => <li><a href={l.url}>{l.label}</a> <span class="tl-muted">Website</span></li>)}
+			</ul>
+			<a class="tl-button" href={tool.uploadUrl}>Upload files</a>
+		</section>
+	</div>
+	<Content />
+	<dialog class="tl-zoom not-content" aria-label="Enlarged photo"><form method="dialog"><button>Close</button></form><img alt="" /></dialog>
+</StarlightPage>
+<script>
+	const stages = [...document.querySelectorAll<HTMLElement>('[data-photo]')];
+	const thumbs = [...document.querySelectorAll<HTMLElement>('[data-show]')];
+	thumbs.forEach((t) => t.addEventListener('click', () => {
+		thumbs.forEach((o) => o.setAttribute('aria-pressed', String(o === t)));
+		stages.forEach((s) => (s.hidden = s.dataset.photo !== t.dataset.show));
+	}));
+	const dialog = document.querySelector<HTMLDialogElement>('.tl-zoom')!;
+	const big = dialog.querySelector('img')!;
+	stages.forEach((s) => s.addEventListener('click', () => {
+		const img = s.querySelector('img')!;
+		big.src = img.currentSrc || img.src;
+		big.alt = img.alt;
+		dialog.showModal();
+	}));
+	dialog.addEventListener('click', (e) => e.target === dialog && dialog.close());
+</script>

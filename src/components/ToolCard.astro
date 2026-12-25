@@ -1,0 +1,15 @@
+---
+import { href } from '../lib/site.mjs';
+import Photo from './Photo.astro';
+const { tool } = Astro.props;
+---
+<a class="tl-card" href={href(`tools/${tool.slug}/`)} data-category={tool.category} data-title={tool.title} data-location={tool.location}>
+	<span class="tl-thumb">
+		{tool.photos[0] ? <Photo folder={tool.folder} file={tool.photos[0]} alt="" width={480} /> : <span>No photo yet</span>}
+	</span>
+	<span class="tl-card-text">
+		<span class="tl-card-title">{tool.title}</span>
+		<span class="tl-code">{tool.location}</span>
+		<span class="tl-muted">{[tool.brand, tool.model].filter(Boolean).join(' ') || tool.category}</span>
+	</span>
+</a>

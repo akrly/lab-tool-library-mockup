@@ -1,0 +1,53 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { getEntry, render } from 'astro:content';
+import ToolCard from '../../components/ToolCard.astro';
+import { getLibrary, newToolUrl } from '../../lib/library.mjs';
+import { REPO, BRANCH } from '../../lib/site.mjs';
+
+export function getStaticPaths() {
+	return getLibrary().rooms.map((room) => ({ params: { room: room.no }, props: { room } }));
+}
+const { room } = Astro.props;
+const tools = getLibrary().tools.filter((t) => t.room === room.no);
+const categories = [...new Set(tools.map((t) => t.category).filter(Boolean))].sort();
+const entry = await getEntry('rooms', room.no);
+const { Content } = await render(entry!);
+---
+<StarlightPage frontmatter={{
+	title: `${room.no} ${room.title}`,
+	tableOfContents: false,
+	editUrl: `https://github.com/${REPO}/edit/${BRANCH}/${room.file}`,
+}}>
+	<Content />
+	<div class="not-content" data-pagefind-ignore>
+		<div class="tl-tools-bar">
+			{categories.length > 1 && (
+				<div role="group" aria-label="Filter by category" class="tl-filters" hidden>
+					<button type="button" aria-pressed="true" data-filter="">All</button>
+					{categories.map((c) => <button type="button" aria-pressed="false" data-filter={c}>{c}</button>)}
+				</div>
+			)}
+			{tools.length > 1 && (
+				<label class="tl-sort" hidden>Sort by <select><option value="location">Shelf</option><option value="title">Name</option></select></label>
+			)}
+		</div>
+		{tools.length === 0 && <p>No tools in this room yet.</p>}
+		<div class="tl-grid" id="tools">{tools.map((tool) => <ToolCard tool={tool} />)}</div>
+		<p class="tl-actions"><a class="tl-button" href={newToolUrl(room.no)}>Add tool to this room</a></p>
+	</div>
+</StarlightPage>
+<script>
+	const grid = document.getElementById('tools')!;
+	const cards = [...grid.querySelectorAll<HTMLElement>('.tl-card')];
+	const buttons = [...document.querySelectorAll<HTMLButtonElement>('[data-filter]')];
+	document.querySelectorAll<HTMLElement>('.tl-filters, .tl-sort').forEach((el) => (el.hidden = false));
+	buttons.forEach((b) => b.addEventListener('click', () => {
+		buttons.forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+		cards.forEach((c) => (c.hidden = !!b.dataset.filter && c.dataset.category !== b.dataset.filter));
+	}));
+	document.querySelector<HTMLSelectElement>('.tl-sort select')?.addEventListener('change', (e) => {
+		const key = (e.target as HTMLSelectElement).value;
+		cards.sort((a, b) => a.dataset[key]!.localeCompare(b.dataset[key]!)).forEach((c) => grid.append(c));
+	});
+</script>
